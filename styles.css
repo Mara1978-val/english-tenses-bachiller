@@ -349,3 +349,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
   #bankList > .ex-top, #prepList > .ex-top{grid-column:1/-1}
   #textsList, #practiceSet, #prepSet{max-width:none}
 }
+
+/* Temari BAT 1 */
+.chip.temari-ok { background:#d3f9d8; border-color:#2b8a3e; color:#1b4332; font-weight:800; }
+.chip.temari-bad { background:#ffe3e3; border-color:#c92a2a; color:#862e2e; font-weight:800; }

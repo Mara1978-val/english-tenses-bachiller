@@ -42,6 +42,7 @@
   <button class="tab" data-tab="bank">📚 Banco de ejercicios</button>
   <button class="tab" data-tab="prep">📎 Preposiciones</button>
   <button class="tab" data-tab="texts">📝 Textos de las fotos</button>
+  <button class="tab" data-tab="temari">🗂 Temari BAT 1</button>
   <button class="tab" data-tab="stats">🏆 Mis puntos</button>
 </nav>
 
@@ -123,6 +124,21 @@
     <div id="textsList"></div>
   </section>
 
+  <!-- ===================== TEMARI BAT 1 ===================== -->
+  <section class="panel" id="panel-temari">
+    <div class="intro">
+      <h2>Temari BAT 1 · contenido de la foto</h2>
+      <p>Los 6 bloques del temario explicados punto por punto: vocabulario, gramática, ejemplos con 🔊 <em>Listening</em> y ejercicios corregidos. Cada acierto suma puntos a tu progreso de esta web.</p>
+    </div>
+    <div class="chips" id="temariSubTabs">
+      <button class="chip active" data-subtab="theory">📘 Teoría</button>
+      <button class="chip" data-subtab="practice">🎯 Práctica</button>
+      <button class="chip" data-subtab="bank">📚 Banco</button>
+      <button class="chip" data-subtab="listening">🔊 Listening</button>
+    </div>
+    <div id="temariArea"></div>
+  </section>
+
   <!-- ===================== PUNTOS ===================== -->
   <section class="panel" id="panel-stats">
     <div class="intro">
@@ -149,6 +165,7 @@
 <script src="texts3.js"></script>
 <script src="texts4.js"></script>
 <script src="texts5.js"></script>
+<script src="temari.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

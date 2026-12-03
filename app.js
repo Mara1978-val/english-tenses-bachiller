@@ -797,12 +797,172 @@ function renderStats(){
 }
 
 /* =========================================================
+   TEMARI BAT 1 (foto del temario)
+   ========================================================= */
+let temariSubtab = "theory";
+let temariUnitFilter = "todos";
+let temariQuiz = null;
+function temariKey(id){ return "temari:" + id; }
+
+function renderTemari(){
+  document.querySelectorAll("#temariSubTabs .chip").forEach(c=>c.classList.toggle("active", c.dataset.subtab===temariSubtab));
+  if(temariSubtab==="theory") renderTemariTheory();
+  else if(temariSubtab==="practice") renderTemariPractice();
+  else if(temariSubtab==="bank") renderTemariBank();
+  else renderTemariListening();
+}
+
+function renderTemariTheory(){
+  const host = document.getElementById("temariArea");
+  host.innerHTML = TEMARI_UNITS.map(u=>`
+    <div class="tense-card" data-u="${u.id}">
+      <div class="tense-head">
+        <span class="dot" style="background:#0ca678"></span>
+        <div><h3>Unit ${u.number}: ${escHtml(u.title)}</h3><span class="sp">${escHtml(u.reference)}</span></div>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="tense-body">
+        ${u.topics.map(t=>`
+          <div class="ex" style="margin-bottom:10px">
+            <div class="en"><b>${escHtml(t.name)}</b></div>
+            <div class="es">${escHtml(t.explanation)}</div>
+            <div>${t.examples.map(ex=>`<button class="btn ghost temari-say" data-say="${escHtml(ex)}" style="margin:2px">${escHtml(ex)} 🔊</button>`).join("")}</div>
+            <button class="btn ghost temari-practice" data-topic="${t.id}" style="margin-top:5px">🎯 Practicar este punto</button>
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+  host.querySelectorAll(".tense-head").forEach(h=>h.addEventListener("click",()=>h.parentElement.classList.toggle("open")));
+  host.querySelectorAll(".temari-say").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)));
+  host.querySelectorAll(".temari-practice").forEach(b=>b.addEventListener("click",()=>{
+    const topic = TEMARI_TOPICS.find(t=>t.id===b.dataset.topic);
+    if(!topic) return;
+    temariUnitFilter = topic.unit;
+    temariSubtab = "practice";
+    temariQuiz = { items: shuffle(TEMARI_QUESTIONS.filter(q=>q.topicId===topic.id)).slice(0,5), index:0, chosen:null };
+    renderTemari();
+  }));
+}
+
+function renderTemariPractice(){
+  const host = document.getElementById("temariArea");
+  const chips = ["todos", ...TEMARI_UNITS.map(u=>u.id)].map(id=>{
+    const unit = TEMARI_UNITS.find(u=>u.id===id);
+    const label = id==="todos" ? "Todas las unidades" : `Unit ${unit.number}: ${unit.title}`;
+    return `<button class="chip ${temariUnitFilter===id?"active":""}" data-unit="${id}">${escHtml(label)}</button>`;
+  }).join("");
+  const q = temariQuiz && temariQuiz.items[temariQuiz.index];
+  const answered = q && temariQuiz.chosen !== null;
+  host.innerHTML = `
+    <div class="chips" id="temariUnitChips">${chips}</div>
+    <div style="margin:12px 0"><button class="btn" id="temariStart">🎯 Empezar 5 preguntas</button></div>
+    <div id="temariQuizArea">
+      ${q ? `
+        <div class="ex-top" style="margin-bottom:10px">
+          <span class="badge">${escHtml(q.topicName)}</span>
+          <span class="badge">${temariQuiz.index+1} / ${temariQuiz.items.length}</span>
+        </div>
+        <h3>${escHtml(q.text)}</h3>
+        <div class="chips">${q.options.map((o,i)=>`
+          <button class="chip ${answered ? (i===q.answer?"temari-ok":i===temariQuiz.chosen?"temari-bad":"") : ""}" data-option="${i}">${escHtml(o)}</button>`).join("")}</div>
+        ${answered ? `<div class="error-box" style="margin-top:12px;${temariQuiz.chosen===q.answer?"background:#e6f7ef;border-color:#b2e7cd;color:#0f5132":""}">
+          ${temariQuiz.chosen===q.answer ? praise() : consolation()} ${escHtml(q.explanation)}
+        </div><button class="btn" id="temariNext" style="margin-top:10px">${temariQuiz.index+1<temariQuiz.items.length?"Siguiente pregunta":"Ver resultado"}</button>` : ""}
+      ` : `<div class="intro">Elige una unidad y pulsa «Empezar 5 preguntas».</div>`}
+    </div>`;
+  host.querySelectorAll("#temariUnitChips .chip").forEach(c=>c.addEventListener("click",()=>{
+    temariUnitFilter = c.dataset.unit; temariQuiz = null; renderTemariPractice();
+  }));
+  host.querySelector("#temariStart").addEventListener("click",()=>{
+    const pool = temariUnitFilter==="todos" ? TEMARI_QUESTIONS : TEMARI_QUESTIONS.filter(q=>q.unitId===temariUnitFilter);
+    temariQuiz = { items: shuffle(pool).slice(0,5), index:0, chosen:null };
+    renderTemariPractice();
+  });
+  host.querySelectorAll("[data-option]").forEach(b=>b.addEventListener("click",()=>{
+    if(temariQuiz.chosen!==null) return;
+    temariQuiz.chosen = Number(b.dataset.option);
+    const correct = temariQuiz.chosen === q.answer;
+    const key = temariKey(q.id);
+    if(!state.done[key]){
+      state.done[key] = { ok: correct };
+      if(correct){ state.solved++; addPoints(1,true); } else state.failed++;
+      save();
+      toast(correct ? praise() : consolation());
+    }
+    renderTemariPractice();
+  }));
+  const next = host.querySelector("#temariNext");
+  if(next) next.addEventListener("click",()=>{
+    temariQuiz.index++;
+    if(temariQuiz.index>=temariQuiz.items.length){ temariQuiz=null; renderTemariPractice(); toast("¡Serie terminada! 💪"); }
+    else renderTemariPractice();
+  });
+}
+
+function renderTemariBank(){
+  const host = document.getElementById("temariArea");
+  const chips = ["todos", ...TEMARI_UNITS.map(u=>u.id)].map(id=>{
+    const unit = TEMARI_UNITS.find(u=>u.id===id);
+    const label = id==="todos" ? "Todas" : `Unit ${unit.number}`;
+    return `<button class="chip ${temariUnitFilter===id?"active":""}" data-unit="${id}">${escHtml(label)}</button>`;
+  }).join("");
+  const questions = temariUnitFilter==="todos" ? TEMARI_QUESTIONS : TEMARI_QUESTIONS.filter(q=>q.unitId===temariUnitFilter);
+  host.innerHTML = `
+    <div class="chips" id="temariUnitChips">${chips}</div>
+    <p style="font-size:14px;color:#6b7280">${questions.length} ejercicios del Temari. Pulsa una opción: verás la explicación y sumarás puntos si es correcto.</p>
+    <div id="temariBankList">
+      ${questions.map(q=>{
+        const done = state.done[temariKey(q.id)];
+        return `<div class="ex" data-q="${q.id}" style="margin-bottom:12px">
+          <div class="es">${escHtml(q.topicName)}</div>
+          <div class="en"><b>${escHtml(q.text)}</b></div>
+          <div class="chips">${q.options.map((o,i)=>`<button class="chip ${done && i===q.answer?"temari-ok":""}" data-bank-option="${i}">${escHtml(o)}</button>`).join("")}</div>
+          <div class="temari-feedback" style="margin-top:6px;font-size:14px">${done ? (done.ok ? "✅ Correcto. " : "❌ Incorrecto. ") + escHtml(q.explanation) : ""}</div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  host.querySelectorAll("#temariUnitChips .chip").forEach(c=>c.addEventListener("click",()=>{
+    temariUnitFilter = c.dataset.unit; renderTemariBank();
+  }));
+  host.querySelectorAll("[data-q]").forEach(card=>{
+    const q = TEMARI_QUESTIONS.find(item=>item.id===card.dataset.q);
+    card.querySelectorAll("[data-bank-option]").forEach(b=>b.addEventListener("click",()=>{
+      const chosen = Number(b.dataset.bankOption);
+      const correct = chosen === q.answer;
+      const key = temariKey(q.id);
+      if(!state.done[key]){
+        state.done[key] = { ok: correct };
+        if(correct){ state.solved++; addPoints(1,true); } else state.failed++;
+        save();
+        toast(correct ? praise() : consolation());
+      }
+      card.querySelectorAll("[data-bank-option]").forEach((btn,i)=>{
+        btn.classList.toggle("temari-ok", i===q.answer);
+        btn.classList.toggle("temari-bad", i===chosen && !correct);
+      });
+      card.querySelector(".temari-feedback").innerHTML = (correct?"✅ Correcto. ":"❌ Incorrecto. ") + escHtml(q.explanation);
+    }));
+  });
+}
+
+function renderTemariListening(){
+  document.getElementById("temariArea").innerHTML = TEMARI_TOPICS.map(t=>`
+    <div class="ex" style="margin-bottom:12px">
+      <div class="en"><b>${escHtml(t.name)}</b></div>
+      <div>${t.examples.map(ex=>`<button class="btn ghost temari-say" data-say="${escHtml(ex)}" style="margin:2px">${escHtml(ex)} 🔊</button>`).join("")}</div>
+      <button class="btn ghost temari-all" data-all="${escHtml(t.examples.join("|"))}" style="margin-top:5px">🔊 Escuchar todos los ejemplos</button>
+    </div>`).join("");
+  document.querySelectorAll("#temariArea .temari-say").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)));
+  document.querySelectorAll("#temariArea .temari-all").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.all.split("|").join(", "))));
+}
+
+/* =========================================================
    NAVEGACIÓN
    ========================================================= */
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===name));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.id==="panel-"+name));
   if(name==="stats") renderStats();
+  if(name==="temari") renderTemari();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 
@@ -890,5 +1050,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
       renderTexts();
     });
   });
+  document.querySelectorAll("#temariSubTabs .chip").forEach(c=>{
+    c.addEventListener("click", ()=>{ temariSubtab = c.dataset.subtab; renderTemari(); });
+  });
+  renderTemari();
   renderStats();
 });

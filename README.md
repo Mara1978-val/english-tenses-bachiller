@@ -75,6 +75,14 @@ El ejercicio de las fotos 5 y 6:
 - **46 textos nuevos** (rutinas, viajes, futuro, clima, música, ciencia…)
   que cubren los 10 tiempos verbales, con la explicación de cada hueco.
 
+### 4b. 🗂 Temari BAT 1 (foto del temario)
+Contenido creado desde la foto `Temari BAT 1.jpg` con la misma estructura de la web:
+- **📘 Teoría**: 6 unidades (Food, Inclusivity, Money, Culture, Technology, Environment) y 25 puntos explicados, con ejemplos en inglés y botón 🔊 por ejemplo.
+- **🎯 Práctica**: 5 preguntas al azar por unidad o por punto concreto («Practicar este punto»), con explicación de cada respuesta.
+- **📚 Banco**: 75 ejercicios con four opciones, corrección y explicación.
+- **🔊 Listening**: todos los ejemplos del temario se pueden escuchar.
+- Cada acierto suma **1 punto** al progreso general de la web y se guarda en `localStorage` con clave `temari:`.
+
 ### 5. 🏆 Mis puntos
 - Cada acierto **suma puntos** (10 en básico, 15 en medio, 5 por hueco de texto).
 - Racha 🔥, porcentaje de acierto, progreso por tiempo verbal **y preposiciones** y rangos
@@ -134,6 +142,7 @@ app/
 ├── texts3.js        ← textos t17–t28 (medios)
 ├── texts4.js        ← textos t29–t39 (medios)
 ├── texts5.js        ← textos t40–t50 (medios)
+├── temari.js        ← Temari BAT 1: 6 unidades, 25 puntos y 75 ejercicios
 └── app.js           ← lógica, corrección, audio y puntos
 ```
 
