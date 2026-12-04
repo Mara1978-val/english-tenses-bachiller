@@ -353,3 +353,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
 /* Temari BAT 1 */
 .chip.temari-ok { background:#d3f9d8; border-color:#2b8a3e; color:#1b4332; font-weight:800; }
 .chip.temari-bad { background:#ffe3e3; border-color:#c92a2a; color:#862e2e; font-weight:800; }
+
+/* Defining and non-defining clauses: traducción al pasar el ratón */
+.rc-tip { position:relative; border-bottom:1px dotted #0ca678; cursor:help; }
+.rc-tip:hover::after, .rc-tip:focus::after { content:attr(data-tip); position:absolute; left:0; bottom:calc(100% + 6px); z-index:30; min-width:180px; max-width:340px; background:#17324d; color:#fff; padding:.4rem .6rem; border-radius:8px; font-size:13px; line-height:1.35; box-shadow:0 8px 20px rgba(0,0,0,.18); pointer-events:none; }

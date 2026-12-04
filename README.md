@@ -83,6 +83,15 @@ Contenido creado desde la foto `Temari BAT 1.jpg` con la misma estructura de la 
 - **🔊 Listening**: todos los ejemplos del temario se pueden escuchar.
 - Cada acierto suma **1 punto** al progreso general de la web y se guarda en `localStorage` con clave `temari:`.
 
+### 4c. 🔗 Defining and non-defining Clauses
+Nueva pestaña con teórica detallada y práctica:
+- **📘 Teoría**: 5 bloques explican la diferencia entre oraciones definitorias y no definitorias, los pronombres (who, whom, whose, which, that), las comas y los errores frecuentes.
+- **✅ Define o no define**: los 10 ejercicios de `englishrevealed.co.uk` (elegir entre la versión A y la B), con explicación al corregir.
+- **✍️ Escribir oraciones**: 10 ejercicios nuevos donde el alumno escribe la oración; la web comprueba palabras clave, comas, uso de “that”, muestra los errores concretos y ofrece la frase modelo con 🔊.
+- **🔊 Listening**: todas las frases de la sección se pueden escuchar.
+- **Traducción al pasar el ratón** sobre cualquier frase en inglés de esta sección.
+- Los aciertos suman puntos al progreso general (claves `rc:` en `localStorage`). Se puede entrar directamente con `#relclauses-theory`, `#relclauses-choice`, `#relclauses-writing` o `#relclauses-listening`.
+
 ### 5. 🏆 Mis puntos
 - Cada acierto **suma puntos** (10 en básico, 15 en medio, 5 por hueco de texto).
 - Racha 🔥, porcentaje de acierto, progreso por tiempo verbal **y preposiciones** y rangos
@@ -143,6 +152,7 @@ app/
 ├── texts4.js        ← textos t29–t39 (medios)
 ├── texts5.js        ← textos t40–t50 (medios)
 ├── temari.js        ← Temari BAT 1: 6 unidades, 25 puntos y 75 ejercicios
+├── relativeClauses.js ← Teoría + 20 ejercicios de relative clauses (10 A/B y 10 de escritura)
 └── app.js           ← lógica, corrección, audio y puntos
 ```
 

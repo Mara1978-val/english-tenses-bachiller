@@ -956,6 +956,145 @@ function renderTemariListening(){
 }
 
 /* =========================================================
+   DEFINING AND NON-DEFINING CLAUSES
+   ========================================================= */
+let rcSubtab = "theory";
+function rcKey(id){ return "rc:" + id; }
+function rcWords(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean); }
+
+function renderRelativeClauses(){
+  document.querySelectorAll("#rcSubTabs .chip").forEach(c=>c.classList.toggle("active", c.dataset.subtab===rcSubtab));
+  if(rcSubtab==="theory") renderRCTheory();
+  else if(rcSubtab==="choice") renderRCChoice();
+  else if(rcSubtab==="writing") renderRCWriting();
+  else renderRCListening();
+}
+
+function rcTip(text, translation){
+  return `<span class="rc-tip" data-tip="${escHtml(translation)}" title="${escHtml(translation)}">${escHtml(text)}</span>`;
+}
+
+function renderRCTheory(){
+  const host = document.getElementById("rcArea");
+  host.innerHTML = RC_THEORY.map((section,i)=>`
+    <div class="tense-card ${i===0?"open":""}">
+      <div class="tense-head"><span class="dot" style="background:#0ca678"></span><div><h3>${escHtml(section.title)}</h3></div><span class="arrow">▶</span></div>
+      <div class="tense-body" ${i===0?'style="display:block"':''}>
+        <p>${escHtml(section.text)}</p>
+        ${section.examples.map(e=>`
+          <div class="ex">
+            <div class="en">${rcTip(e[0],e[1])} <button class="btn ghost rc-say" data-say="${escHtml(e[0])}" style="padding:2px 8px;font-size:12px">🔊</button></div>
+            <div class="es">${escHtml(e[1])}</div>
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+  bindRCSay(host);
+  host.querySelectorAll(".tense-head").forEach(h=>h.addEventListener("click",()=>h.parentElement.classList.toggle("open")));
+}
+
+function renderRCChoice(){
+  const host = document.getElementById("rcArea");
+  host.innerHTML = RC_CHOICES.map(ex=>{
+    const done = state.done[rcKey(ex.id)];
+    return `<div class="ex rc-choice" data-ex="${ex.id}" style="margin-bottom:14px">
+      <div class="es"><b>${ex.type==="defining"?"Defining (sin comas)":"Non-defining (con comas)"}</b> · elige A o B</div>
+      <div class="chips">
+        <button class="chip rc-opt" data-opt="a">A) ${rcTip(ex.a,ex.translation)}</button>
+        <button class="chip rc-opt" data-opt="b">B) ${rcTip(ex.b,ex.translation)}</button>
+        <button class="btn ghost rc-say" data-say="${escHtml(ex.a)}">🔊 A</button>
+        <button class="btn ghost rc-say" data-say="${escHtml(ex.b)}">🔊 B</button>
+      </div>
+      <div class="rc-feedback" style="margin-top:6px;font-size:14px">${done ? (done.ok?"✅ Correcto. ":"❌ Incorrecto. ")+escHtml(ex.explanation) : ""}</div>
+    </div>`;
+  }).join("");
+  bindRCSay(host);
+  host.querySelectorAll("[data-ex]").forEach(card=>{
+    const ex = RC_CHOICES.find(item=>item.id===card.dataset.ex);
+    card.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{
+      const chosen = b.dataset.opt;
+      const correct = chosen===ex.correct;
+      const key = rcKey(ex.id);
+      if(!state.done[key]){
+        state.done[key] = {ok:correct};
+        if(correct){ state.solved++; addPoints(2,true); } else state.failed++;
+        save();
+        toast(correct?praise():consolation());
+      }
+      card.querySelectorAll(".rc-opt").forEach(btn=>{
+        btn.classList.toggle("temari-ok", btn.dataset.opt===ex.correct);
+        btn.classList.toggle("temari-bad", btn.dataset.opt===chosen && !correct);
+      });
+      card.querySelector(".rc-feedback").innerHTML = (correct?"✅ Correcto. ":"❌ Incorrecto. ") + escHtml(ex.explanation);
+    }));
+  });
+}
+
+function rcCheckWriting(ex, input){
+  const words = rcWords(input);
+  const required = rcWords(ex.required.join(" "));
+  const missing = [...new Set(required.filter(w=>!words.includes(w)))];
+  const forbidden = [...new Set(rcWords(ex.forbidden.join(" ")).filter(w=>words.includes(w)))];
+  const commas = (String(input).match(/,/g)||[]).length;
+  const errors = [];
+  if(!words.length) errors.push("No has escrito ninguna oración.");
+  if(missing.length) errors.push("Faltan palabras o estructuras: " + missing.join(", "));
+  if(forbidden.length) errors.push("Has usado palabras que no corresponden: " + forbidden.join(", "));
+  if(ex.commas && commas<2) errors.push("Faltan comas: la oración no definitoria va entre dos comas.");
+  if(!ex.commas && commas>0) errors.push("Esta oración es definitoria: no debe llevar comas.");
+  if(ex.noThat && words.includes("that")) errors.push('En una oración no definitoria nunca se usa "that".');
+  const score = errors.length ? Math.max(30, Math.round((1 - errors.length/4)*100)) : 100;
+  return { score, errors };
+}
+
+function renderRCWriting(){
+  const host = document.getElementById("rcArea");
+  host.innerHTML = RC_WRITING.map(ex=>{
+    const done = state.done[rcKey(ex.id)];
+    return `<div class="ex rc-writing" data-ex="${ex.id}" style="margin-bottom:14px">
+      <div class="es"><b>${escHtml(ex.prompt)}</b></div>
+      <div class="en">${ex.parts.map(p=>rcTip(p,"Une estas dos frases")).join(" ")}</div>
+      <input type="text" class="rc-input" placeholder="Escribe aquí tu oración en inglés…" style="width:100%;max-width:760px;padding:8px;border:1px solid #ccd;border-radius:8px">
+      <button class="btn rc-check" style="margin-top:6px">Comprobar respuesta</button>
+      <div class="rc-feedback" style="margin-top:6px;font-size:14px">${done && done.ok ? "✅ Ya respondida correctamente." : ""}</div>
+      <div class="rc-model" style="margin-top:6px">${done ? `<div class="es">Modelo: ${rcTip(ex.answer,ex.translation)} <button class="btn ghost rc-say" data-say="${escHtml(ex.answer)}" style="padding:2px 8px;font-size:12px">🔊</button></div><div class="es">${escHtml(ex.explanation)}</div>` : ""}</div>
+    </div>`;
+  }).join("");
+  bindRCSay(host);
+  host.querySelectorAll("[data-ex]").forEach(card=>{
+    const ex = RC_WRITING.find(item=>item.id===card.dataset.ex);
+    const input = card.querySelector(".rc-input");
+    card.querySelector(".rc-check").addEventListener("click",()=>{
+      const result = rcCheckWriting(ex, input.value);
+      const ok = result.score===100;
+      const key = rcKey(ex.id);
+      if(ok && !state.done[key]){ state.done[key]={ok:true}; state.solved++; addPoints(3,true); save(); toast(praise()); }
+      else if(!ok && !state.done[key]){ state.done[key]={ok:false}; state.failed++; save(); }
+      card.querySelector(".rc-feedback").innerHTML = `<div class="${ok?"":"error-box"}"><b>${ok?"✅ Correcto. Puntuación: 100%":"Puntuación aproximada: "+result.score+"%"}</b>${result.errors.length?"<ul>"+result.errors.map(e=>"<li>"+escHtml(e)+"</li>").join("")+"</ul>":""}</div>`;
+      card.querySelector(".rc-model").innerHTML = `<div class="es">Modelo: ${rcTip(ex.answer,ex.translation)} <button class="btn ghost rc-say" data-say="${escHtml(ex.answer)}" style="padding:2px 8px;font-size:12px">🔊</button></div><div class="es">${escHtml(ex.explanation)}</div>`;
+      bindRCSay(card.querySelector(".rc-model"));
+    });
+  });
+}
+
+function renderRCListening(){
+  const items = [];
+  RC_THEORY.forEach(s=>s.examples.forEach(e=>items.push([e[0],e[1]])));
+  RC_CHOICES.forEach(ex=>items.push([ex.a,ex.translation]));
+  RC_WRITING.forEach(ex=>items.push([ex.answer,ex.translation]));
+  document.getElementById("rcArea").innerHTML = items.map(([text,translation])=>`
+    <div class="ex" style="margin-bottom:6px">${rcTip(text,translation)} <button class="btn ghost rc-say" data-say="${escHtml(text)}" style="padding:2px 8px;font-size:12px">🔊</button></div>`).join("");
+  bindRCSay(document.getElementById("rcArea"));
+}
+
+function bindRCSay(root){
+  root.querySelectorAll(".rc-say").forEach(b=>{
+    if(b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", ()=>speak(b.dataset.say));
+  });
+}
+
+/* =========================================================
    NAVEGACIÓN
    ========================================================= */
 function switchTab(name){
@@ -963,6 +1102,7 @@ function switchTab(name){
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.id==="panel-"+name));
   if(name==="stats") renderStats();
   if(name==="temari") renderTemari();
+  if(name==="relclauses") renderRelativeClauses();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 
@@ -1054,5 +1194,17 @@ document.addEventListener("DOMContentLoaded", ()=>{
     c.addEventListener("click", ()=>{ temariSubtab = c.dataset.subtab; renderTemari(); });
   });
   renderTemari();
+  document.querySelectorAll("#rcSubTabs .chip").forEach(c=>{
+    c.addEventListener("click", ()=>{ rcSubtab = c.dataset.subtab; renderRelativeClauses(); });
+  });
+  renderRelativeClauses();
+  if(location.hash.startsWith("#relclauses-")){
+    const sub = location.hash.replace("#relclauses-", "");
+    if(["theory","choice","writing","listening"].includes(sub)){
+      switchTab("relclauses");
+      rcSubtab = sub;
+      renderRelativeClauses();
+    }
+  }
   renderStats();
 });
